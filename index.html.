@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClipMaster AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100d1c;color:white;font-family:Arial,sans-serif}
+header{padding:22px;background:#19142a;border-bottom:1px solid #302449}
+.logo{font-size:25px;font-weight:bold;color:#b58aff}
+main{max-width:900px;margin:auto;padding:25px}
+h1{font-size:32px}
+p{color:#aaa}
+.card{background:#1d1830;padding:22px;border-radius:16px;margin-top:20px}
+input{width:100%;padding:15px;border-radius:10px;border:1px solid #51406e;background:#100d1c;color:white;margin:12px 0}
+button{background:#9665ef;color:white;border:0;border-radius:10px;padding:14px 20px;font-weight:bold;width:100%;cursor:pointer}
+.item{background:#29213e;padding:14px;margin-top:10px;border-radius:10px;overflow-wrap:anywhere}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<header><div class="logo">✦ ClipMaster AI</div></header>
+<main>
+<h1>Превращай стримы в клипы</h1>
+<p>Находи интересные моменты и создавай короткие видео для TikTok, Shorts и Reels.</p>
+<div class="card">
+<h2>Добавить трансляцию</h2>
+<p>Вставь ссылку на Twitch или YouTube.</p>
+<input id="url" placeholder="https://youtube.com/...">
+<button onclick="addStream()">Добавить стрим</button>
+</div>
+<div class="card">
+<h2>Мои трансляции</h2>
+<div id="streams">Пока нет добавленных трансляций.</div>
+</div>
+<div class="card">
+<h2>AI Highlights</h2>
+<p>Здесь будут появляться лучшие моменты твоих трансляций.</p>
+<small>ИИ-анализ и создание клипов пока находятся в разработке.</small>
+</div>
+<div class="card">
+<h2>Clip Editor</h2>
+<p>Будущий редактор вертикальных видео 9:16.</p>
+</div>
+</main>
+<script>
+let streams=JSON.parse(localStorage.getItem('cm_streams')||'[]');
+function render(){
+document.getElementById('streams').innerHTML=streams.length?streams.map((s,i)=>'<div class="item">'+s+' <button onclick="removeStream('+i+')" style="margin-top:10px">Удалить</button></div>').join(''):'Пока нет добавленных трансляций.';
+}
+function addStream(){
+let v=document.getElementById('url').value.trim();
+if(!/^https:\/\/(www\.)?(youtube\.com|youtu\.be|twitch\.tv)\//i.test(v)){alert('Вставь корректную ссылку YouTube или Twitch');return;}
+streams.push(v);
+localStorage.setItem('cm_streams',JSON.stringify(streams));
+document.getElementById('url').value='';
+render();
+}
+function removeStream(i){
+streams.splice(i,1);
+localStorage.setItem('cm_streams',JSON.stringify(streams));
+render();
+}
+render();
+</script>
+</body>
+</html>
