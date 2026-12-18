@@ -3,67 +3,117 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClipMaster AI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#100d1c;color:white;font-family:Arial,sans-serif}
-header{padding:22px;background:#19142a;border-bottom:1px solid #302449}
-.logo{font-size:25px;font-weight:bold;color:#b58aff}
-main{max-width:900px;margin:auto;padding:25px}
-h1{font-size:32px}
-p{color:#aaa}
-.card{background:#1d1830;padding:22px;border-radius:16px;margin-top:20px}
-input{width:100%;padding:15px;border-radius:10px;border:1px solid #51406e;background:#100d1c;color:white;margin:12px 0}
-button{background:#9665ef;color:white;border:0;border-radius:10px;padding:14px 20px;font-weight:bold;width:100%;cursor:pointer}
-.item{background:#29213e;padding:14px;margin-top:10px;border-radius:10px;overflow-wrap:anywhere}
-small{color:#aaa}
+body{margin:0;background:#100b1c;color:white;font-family:Arial,sans-serif;padding:25px}
+main{max-width:600px;margin:40px auto;background:#1d1530;padding:25px;border-radius:18px}
+h1{color:#bd8cff}
+input,button{width:100%;padding:14px;margin:8px 0;border-radius:9px;border:0;font-size:16px}
+input{background:#302442;color:white}
+button{background:#8c4de8;color:white;font-weight:bold}
+.item{background:#302442;padding:12px;margin:10px 0;border-radius:9px;overflow-wrap:anywhere}
+.small{background:#58436f}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<header><div class="logo">✦ ClipMaster AI</div></header>
 <main>
-<h1>Превращай стримы в клипы</h1>
-<p>Находи интересные моменты и создавай короткие видео для TikTok, Shorts и Reels.</p>
-<div class="card">
-<h2>Добавить трансляцию</h2>
-<p>Вставь ссылку на Twitch или YouTube.</p>
-<input id="url" placeholder="https://youtube.com/...">
+<h1>ClipMaster AI</h1>
+<p>Твой личный помощник для создания клипов</p>
+
+<section id="login">
+<h2>Вход в аккаунт</h2>
+<input id="email" type="email" placeholder="Твоя почта">
+<input id="password" type="password" placeholder="Пароль">
+<button onclick="login()">Войти</button>
+<p id="message"></p>
+</section>
+
+<section id="app" class="hidden">
+<p>Ты вошёл в ClipMaster AI!</p>
+<h2>Добавить стрим</h2>
+<input id="streamUrl" placeholder="Вставь ссылку YouTube или Twitch">
 <button onclick="addStream()">Добавить стрим</button>
-</div>
-<div class="card">
-<h2>Мои трансляции</h2>
-<div id="streams">Пока нет добавленных трансляций.</div>
-</div>
-<div class="card">
-<h2>AI Highlights</h2>
-<p>Здесь будут появляться лучшие моменты твоих трансляций.</p>
-<small>ИИ-анализ и создание клипов пока находятся в разработке.</small>
-</div>
-<div class="card">
-<h2>Clip Editor</h2>
-<p>Будущий редактор вертикальных видео 9:16.</p>
-</div>
+<h2>Мои стримы</h2>
+<div id="streams"></div>
+<button class="small" onclick="logout()">Выйти</button>
+</section>
 </main>
+
 <script>
-let streams=JSON.parse(localStorage.getItem('cm_streams')||'[]');
-function render(){
-document.getElementById('streams').innerHTML=streams.length?streams.map((s,i)=>'<div class="item">'+s+' <button onclick="removeStream('+i+')" style="margin-top:10px">Удалить</button></div>').join(''):'Пока нет добавленных трансляций.';
+const SUPABASE_URL = "https://qacdhasdutrsfkpzqncm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ob1cky4FnrvC9BufdzdwbA_ogbrU5bV";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const {error}=await db.auth.signInWithPassword({email,password});
+ document.getElementById("message").textContent=error?error.message:"";
+ if(!error) await checkUser();
 }
-function addStream(){
-let v=document.getElementById('url').value.trim();
-if(!/^https:\/\/(www\.)?(youtube\.com|youtu\.be|twitch\.tv)\//i.test(v)){alert('Вставь корректную ссылку YouTube или Twitch');return;}
-streams.push(v);
-localStorage.setItem('cm_streams',JSON.stringify(streams));
-document.getElementById('url').value='';
-render();
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
 }
-function removeStream(i){
-streams.splice(i,1);
-localStorage.setItem('cm_streams',JSON.stringify(streams));
-render();
+
+async function checkUser(){
+ const {data}=await db.auth.getUser();
+ if(!data.user) return;
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ await loadStreams();
 }
-render();
+
+async function addStream(){
+ const url=document.getElementById("streamUrl").value.trim();
+ const platform=url.includes("youtube.com")||url.includes("youtu.be")?"youtube":
+ url.includes("twitch.tv")?"twitch":null;
+ if(!platform){alert("Вставь правильную ссылку YouTube или Twitch");return;}
+ const {data:{user}}=await db.auth.getUser();
+ const {error}=await db.from("streams").insert({
+  platform:platform,url:url,user_id:user.id
+ });
+ if(error){alert(error.message);return;}
+ document.getElementById("streamUrl").value="";
+ await loadStreams();
+}
+
+async function loadStreams(){
+ const {data,error}=await db.from("streams")
+ .select("*").order("created_at",{ascending:false});
+ const box=document.getElementById("streams");
+ if(error){box.textContent=error.message;return;}
+ box.innerHTML="";
+ data.forEach(item=>{
+  const div=document.createElement("div");
+  div.className="item";
+  const link=document.createElement("a");
+  link.href=item.url;
+  link.textContent=item.platform+" — "+item.url;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  link.style.color="#d5b5ff";
+  const del=document.createElement("button");
+  del.textContent="Удалить";
+  del.className="small";
+  del.onclick=async()=>{
+   await db.from("streams").delete().eq("id",item.id);
+   await loadStreams();
+  };
+  div.append(link,del);
+  box.append(div);
+ });
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(session) checkUser();
+});
+checkUser();
 </script>
 </body>
 </html>
