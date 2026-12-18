@@ -143,6 +143,17 @@ async function uploadVideo(){
   return;
  }
 
+ const {error: jobError} = await db
+ .from("video_jobs")
+ .insert({
+  user_id: user.id,
+  video_path: path
+ });
+
+if(jobError){
+ status.textContent = "Видео загружено, но задание не создано: " + jobError.message;
+ return;
+}
  status.textContent = "Видео успешно загружено!";
 }
  db.auth.onAuthStateChange((event,session)=>{
