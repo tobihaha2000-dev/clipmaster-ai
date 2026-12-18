@@ -175,6 +175,40 @@ if(jobError){
  if(session) checkUser();
 });
 checkUser();
+async function loadVideoJobs() {
+  const status = document.getElementById("uploadStatus");
+  const { data: { user } } = await db.auth.getUser();
+
+  if (!user) return;
+
+  const { data, error } = await db
+    .from("video_jobs")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    status.textContent = "Ошибка загрузки заданий: " + error.message;
+    return;
+  }
+
+  let list = document.getElementById("videoJobs");
+
+  if (!list) {
+    list = document.createElement("div");
+    list.id = "videoJobs";
+    document.getElementById("uploadStatus").after(list);
+  }
+
+  list.innerHTML = "<h3>Мои видео</h3>";
+
+  data.forEach(job => {
+    const item = document.createElement("p");
+    item.textContent = "Видео: " + job.video_path.split("/").pop() +
+      " — Статус: " + job.status;
+    list.appendChild(item);
+  });
+}
 </script>
 </body>
 </html>
