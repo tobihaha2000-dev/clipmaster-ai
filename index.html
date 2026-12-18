@@ -155,6 +155,7 @@ if(jobError){
  return;
 }
  await processVideo(path);
+ await loadVideoJobs();
 }
  async function processVideo(path) {
   const status = document.getElementById("uploadStatus");
