@@ -154,7 +154,22 @@ if(jobError){
  status.textContent = "Видео загружено, но задание не создано: " + jobError.message;
  return;
 }
- status.textContent = "Видео успешно загружено!";
+ await processVideo(path);
+}
+ async function processVideo(path) {
+  const status = document.getElementById("uploadStatus");
+  status.textContent = "Отправляю видео на обработку...";
+
+  const { data, error } = await db.functions.invoke("process-video", {
+    body: { video_path: path }
+  });
+
+  if (error) {
+    status.textContent = "Ошибка обработки: " + error.message;
+    return;
+  }
+
+  status.textContent = "Процессор ответил: " + data.message;
 }
  db.auth.onAuthStateChange((event,session)=>{
  if(session) checkUser();
