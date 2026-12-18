@@ -37,7 +37,11 @@ button{background:#8c4de8;color:white;font-weight:bold}
 <h2>Добавить стрим</h2>
 <input id="streamUrl" placeholder="Вставь ссылку YouTube или Twitch">
 <button onclick="addStream()">Добавить стрим</button>
-<h2>Мои стримы</h2>
+<h2>Мои стримы</h2> 
+ <h2>Загрузить видео</h2>
+<input type="file" id="videoFile" accept="video/*">
+<button onclick="uploadVideo()">Загрузить видео</button>
+<p id="uploadStatus"></p>
 <div id="streams"></div>
 <button class="small" onclick="logout()">Выйти</button>
 </section>
@@ -110,7 +114,38 @@ async function loadStreams(){
  });
 }
 
-db.auth.onAuthStateChange((event,session)=>{
+async function uploadVideo(){
+ const file = document.getElementById("videoFile").files[0];
+ const status = document.getElementById("uploadStatus");
+
+ if(!file){
+  status.textContent = "Сначала выбери видео";
+  return;
+ }
+
+ const {data:{user}} = await db.auth.getUser();
+
+ if(!user){
+  status.textContent = "Сначала войди в аккаунт";
+  return;
+ }
+
+ status.textContent = "Загружаю видео...";
+
+ const path = user.id + "/" + Date.now() + "_" + file.name;
+
+ const {error} = await db.storage
+ .from("videos")
+ .upload(path, file);
+
+ if(error){
+  status.textContent = "Ошибка: " + error.message;
+  return;
+ }
+
+ status.textContent = "Видео успешно загружено!";
+}
+ db.auth.onAuthStateChange((event,session)=>{
  if(session) checkUser();
 });
 checkUser();
